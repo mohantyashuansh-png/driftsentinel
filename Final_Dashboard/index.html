@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drift Sentinel - Analytics Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* New Control Bar Styles */
+        .control-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0c1117;
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: 1px solid #2a3446;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .upload-btn-visible {
+            background: #238636;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+            display: inline-block;
+        }
+        .upload-btn-visible:hover { background: #2ea043; }
+        .hidden { display: none !important; }
+        
+        /* Layout Tweaks */
+        .analytics-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="header-left">
+                <h1>Drift Sentinel 🛡️</h1>
+                <p class="subtitle">AI Reliability & Computer Vision Safety Monitor</p>
+            </div>
+            <div class="status-badge" id="global-status">ACTIVE</div>
+        </div>
+    </header>
+
+    <main>
+        <div class="grid-container">
+            
+            <section class="panel panel-wide" id="video-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <h2>Live Vision Feed</h2>
+                    
+                    <div class="control-bar" style="margin-bottom: 0; padding: 5px 15px;">
+                        <div class="toggle-container">
+                            <label class="toggle-switch" style="display:flex; gap:10px; align-items:center; cursor:pointer;">
+                                <input type="checkbox" id="source-toggle">
+                                <span style="color:#8b949e; font-size:0.9rem;">Input Source</span>
+                            </label>
+                            <span id="source-label" style="font-weight:bold; color:#58a6ff; margin-left: 10px;">Webcam</span>
+                        </div>
+                        
+                        <label id="upload-btn-container" class="upload-btn-visible hidden" style="margin-left: 20px;">
+                            📂 Select Video
+                            <input type="file" id="video-upload" accept="video/*" hidden>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="video-container">
+                    <video id="main-video" autoplay loop muted playsinline></video>
+                    <canvas id="hidden-canvas" class="hidden"></canvas>
+                    
+                    <div id="lockdown-overlay" class="hidden">
+                        <h2>⛔ LOCKDOWN</h2>
+                        <p>VISUAL DRIFT DETECTED</p>
+                    </div>
+                </div>
+
+                <div class="control-group" style="margin-top: 15px;">
+                    <label>⚠️ Drift Simulation (Fog Level): <span id="quality-val" style="color: #3b82f6; font-weight: bold;">100%</span></label>
+                    <input type="range" id="quality-slider" min="0" max="100" value="100">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #666; margin-top: 5px;">
+                        <span>Heavy Fog (Drift)</span>
+                        <span>Clear (Normal)</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel" id="system-status">
+                <h2>System Health</h2>
+                <div class="status-metrics">
+                    <div class="metric">
+                        <span class="metric-label">Risk Level</span>
+                        <span class="metric-value" id="risk-level">LOW</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Drift Score</span>
+                        <span class="metric-value score" id="drift-score">0.0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">AI Confidence</span>
+                        <span class="metric-value" id="model-confidence">High</span>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 2rem; position: relative; height: 160px; display: flex; justify-content: center;">
+                    <canvas id="confidenceChart"></canvas>
+                    <div style="position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                        <span id="center-text" style="font-size: 1.5rem; font-weight: bold; color: #fff;">100%</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel panel-wide" style="display: flex; gap: 20px;">
+                <div style="flex: 2;">
+                    <h2>Live Drift Trend</h2>
+                    <div style="height: 220px;">
+                        <canvas id="driftChart"></canvas>
+                    </div>
+                </div>
+                <div style="flex: 1; border-left: 1px solid #2a3446; padding-left: 20px;">
+                    <h2>Feature Attribution</h2>
+                    <div style="height: 220px;">
+                        <canvas id="featureChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel" id="risk-budget">
+                <h2>Risk Budget (Fuel)</h2>
+                <div class="budget-container">
+                    <div class="budget-bar">
+                        <div class="budget-fill" id="budget-fill" style="width: 100%"></div>
+                    </div>
+                    <div class="budget-value" id="budget-value">100% Remaining</div>
+                </div>
+
+                <div id="explainability-box" style="margin-top: 2rem; border-top: 1px solid #2a3446; padding-top: 1rem;">
+                    <h3 style="font-size: 0.9rem; color: #8b949e; margin-bottom: 0.5rem;">DIAGNOSIS:</h3>
+                    <div id="top-cause" style="font-size: 1.1rem; font-weight: bold; color: #e6edf3;">System Nominal</div>
+                    <div id="operator-msg" style="font-size: 0.85rem; color: #d29922; margin-top: 0.5rem; line-height: 1.4;"></div>
+                </div>
+            </section>
+            
+            <section class="panel panel-wide" id="event-log">
+                <h2>Black Box Audit Log</h2>
+                <table class="event-table">
+                    <thead><tr><th>Time</th><th>Severity</th><th>Action</th><th>Root Cause</th></tr></thead>
+                    <tbody id="event-log-body"></tbody>
+                </table>
+            </section>
+
+            <section class="panel" id="supervisor-controls">
+                <h2>Supervisor Actions</h2>
+                <div class="control-buttons">
+                    <button class="btn btn-primary" id="rebaseline">🛠️ Re-Calibrate Baseline</button>
+                </div>
+            </section>
+        </div>
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>
